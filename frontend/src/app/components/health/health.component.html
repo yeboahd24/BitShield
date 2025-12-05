@@ -1,0 +1,205 @@
+<div class="health-container">
+  <h1>System Health Monitor</h1>
+  
+  <div class="health-header">
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="manualRefresh()" [disabled]="loading">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+      <button 
+        mat-button 
+        [color]="autoRefresh ? 'accent' : 'basic'"
+        (click)="toggleAutoRefresh()">
+        <mat-icon>{{ autoRefresh ? 'pause' : 'play_arrow' }}</mat-icon>
+        {{ autoRefresh ? 'Stop Auto Refresh' : 'Start Auto Refresh' }}
+      </button>
+    </div>
+    <div class="refresh-info" *ngIf="autoRefresh">
+      <small>Auto-refreshing every {{ refreshInterval / 1000 }}s</small>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <mat-spinner></mat-spinner>
+    <p>Checking system health...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error-message">
+    <mat-icon>error</mat-icon>
+    {{ error }}
+  </div>
+
+  <!-- Health Content -->
+  <div *ngIf="!loading" class="health-content">
+    <!-- Overall System Health -->
+    <mat-card class="system-health-card">
+      <mat-card-header>
+        <mat-card-title>Overall System Status</mat-card-title>
+        <mat-card-subtitle>Last updated: {{ getLastUpdated() }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="system-status" [ngClass]="getHealthStatusClass()">
+          <mat-icon class="status-icon">
+            {{ health?.status === 'healthy' ? 'check_circle' : health?.status === 'degraded' ? 'warning' : 'error' }}
+          </mat-icon>
+          <div class="status-info">
+            <div class="status-text">{{ health?.status || 'Unknown' }}</div>
+            <div class="status-description">
+              {{ health?.status === 'healthy' ? 'All systems operational' : 
+                 health?.status === 'degraded' ? 'Some services degraded' : 
+                 'System experiencing issues' }}
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Service Status -->
+    <mat-card class="services-card">
+      <mat-card-header>
+        <mat-card-title>Service Dependencies</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="services-grid">
+          <!-- Database -->
+          <div class="service-item">
+            <div class="service-header">
+              <mat-icon class="service-icon">storage</mat-icon>
+              <span class="service-name">Database</span>
+            </div>
+            <div class="service-status" [ngClass]="getServiceStatusClass(health?.database || '')">
+              <mat-icon>{{ health?.database === 'up' ? 'check_circle' : 'error' }}</mat-icon>
+              <span>{{ health?.database || 'Unknown' }}</span>
+            </div>
+          </div>
+
+          <!-- Redis -->
+          <div class="service-item" *ngIf="health?.redis">
+            <div class="service-header">
+              <mat-icon class="service-icon">memory</mat-icon>
+              <span class="service-name">Redis Cache</span>
+            </div>
+            <div class="service-status" [ngClass]="getServiceStatusClass(health?.redis || '')">
+              <mat-icon>{{ health?.redis === 'up' ? 'check_circle' : 'error' }}</mat-icon>
+              <span>{{ health?.redis || 'Unknown' }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Circuit Breakers -->
+    <mat-card class="circuit-breakers-card">
+      <mat-card-header>
+        <mat-card-title>Circuit Breakers</mat-card-title>
+        <mat-card-subtitle>Protection against cascading failures</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="!circuitBreakerStatus || Object.keys(circuitBreakerStatus).length === 0" class="no-data">
+          <mat-icon>info</mat-icon>
+          <span>No circuit breakers configured</span>
+        </div>
+        
+        <div *ngIf="circuitBreakerStatus && Object.keys(circuitBreakerStatus).length > 0" class="circuit-breakers-grid">
+          <div *ngFor="let cb of circuitBreakerStatus | keyvalue" class="circuit-breaker-item">
+            <div class="cb-header">
+              <mat-icon class="cb-icon">electrical_services</mat-icon>
+              <span class="cb-name">{{ cb.key }}</span>
+            </div>
+            <div class="cb-status" [ngClass]="getCircuitBreakerClass(cb.value.state)">
+              <mat-icon>
+                {{ cb.value.state === 'closed' ? 'check_circle' : 
+                   cb.value.state === 'open' ? 'cancel' : 'warning' }}
+              </mat-icon>
+              <span>{{ cb.value.state }}</span>
+            </div>
+            <div class="cb-details" *ngIf="cb.value.failures || cb.value.successes">
+              <small>
+                Failures: {{ cb.value.failures || 0 }} | 
+                Successes: {{ cb.value.successes || 0 }}
+              </small>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- System Actions -->
+    <mat-card class="actions-card">
+      <mat-card-header>
+        <mat-card-title>System Maintenance</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="actions-grid">
+          <button mat-stroked-button (click)="invalidateCache()">
+            <mat-icon>cached</mat-icon>
+            <div class="action-content">
+              <span>Clear Cache</span>
+              <small>Invalidate all cached data</small>
+            </div>
+          </button>
+          
+          <button mat-stroked-button routerLink="/rules">
+            <mat-icon>rule</mat-icon>
+            <div class="action-content">
+              <span>Manage Rules</span>
+              <small>View and edit fraud rules</small>
+            </div>
+          </button>
+          
+          <button mat-stroked-button routerLink="/evaluate">
+            <mat-icon>assessment</mat-icon>
+            <div class="action-content">
+              <span>Test Evaluation</span>
+              <small>Run fraud detection tests</small>
+            </div>
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Health History -->
+    <mat-card class="history-card">
+      <mat-card-header>
+        <mat-card-title>Health Metrics</mat-card-title>
+        <mat-card-subtitle>System performance indicators</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <div class="metric-icon">
+              <mat-icon>speed</mat-icon>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value">< 100ms</div>
+              <div class="metric-label">Avg Response Time</div>
+            </div>
+          </div>
+          
+          <div class="metric-item">
+            <div class="metric-icon">
+              <mat-icon>trending_up</mat-icon>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value">99.9%</div>
+              <div class="metric-label">Uptime</div>
+            </div>
+          </div>
+          
+          <div class="metric-item">
+            <div class="metric-icon">
+              <mat-icon>memory</mat-icon>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value">65%</div>
+              <div class="metric-label">Memory Usage</div>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

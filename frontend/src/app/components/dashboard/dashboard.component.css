@@ -1,0 +1,157 @@
+.dashboard {
+  padding: 20px;
+}
+
+.dashboard-actions {
+  margin-bottom: 20px;
+}
+
+.loading {
+  text-align: center;
+  padding: 40px;
+}
+
+.loading mat-spinner {
+  margin: 0 auto 20px auto;
+}
+
+.error-message {
+  background: #ffebee;
+  color: #c62828;
+  padding: 16px;
+  border-radius: 4px;
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.health-card,
+.circuit-breakers-card,
+.quick-actions-card,
+.system-info-card {
+  height: fit-content;
+}
+
+.health-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.status-healthy {
+  color: #2e7d32;
+}
+
+.status-degraded {
+  color: #f57c00;
+}
+
+.status-unhealthy {
+  color: #c62828;
+}
+
+.services-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.service-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.service-status.status-up {
+  color: #2e7d32;
+  font-weight: 500;
+}
+
+.service-status.status-down {
+  color: #c62828;
+  font-weight: 500;
+}
+
+.circuit-breaker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.cb-status {
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.cb-closed {
+  background: #e8f5e8;
+  color: #2e7d32;
+}
+
+.cb-open {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.cb-half-open {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.actions-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  height: auto;
+}
+
+.info-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.info-item .label {
+  font-weight: 500;
+  color: #666;
+}
+
+.info-item .value {
+  color: #333;
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.no-data {
+  color: #666;
+  font-style: italic;
+  text-align: center;
+  padding: 20px;
+}

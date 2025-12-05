@@ -1,0 +1,154 @@
+<div class="evaluate-container">
+  <h1>Fraud Evaluation</h1>
+  <p>Test fraud detection by submitting transaction events to the evaluation engine.</p>
+
+  <!-- Sample Events -->
+  <mat-card class="samples-card">
+    <mat-card-header>
+      <mat-card-title>Quick Test Samples</mat-card-title>
+      <mat-card-subtitle>Load pre-configured test scenarios</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="samples-grid">
+        <button 
+          *ngFor="let sample of sampleEvents; let i = index" 
+          mat-stroked-button 
+          (click)="loadSampleEvent(i)"
+          class="sample-button">
+          {{ sample.name }}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Evaluation Form -->
+  <form [formGroup]="evaluateForm" (ngSubmit)="onSubmit()">
+    <mat-card class="form-card">
+      <mat-card-header>
+        <mat-card-title>Event Data</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="form-row">
+          <mat-form-field class="trace-id-field">
+            <mat-label>Trace ID (Optional)</mat-label>
+            <input matInput formControlName="traceId" placeholder="trace_12345">
+            <button mat-icon-button matSuffix (click)="generateTraceId()" type="button">
+              <mat-icon>refresh</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field class="event-field">
+            <mat-label>Event JSON</mat-label>
+            <textarea 
+              matInput 
+              formControlName="eventJson" 
+              rows="12"
+              placeholder='{"amount": 100, "currency": "USD", "country": "US", "user_id": "user123"}'></textarea>
+            <mat-error *ngIf="evaluateForm.get('eventJson')?.hasError('required')">
+              Event JSON is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="form-actions">
+          <button 
+            mat-raised-button 
+            color="primary" 
+            type="submit" 
+            [disabled]="evaluateForm.invalid || loading">
+            <mat-icon *ngIf="loading">hourglass_empty</mat-icon>
+            <mat-icon *ngIf="!loading">assessment</mat-icon>
+            {{ loading ? 'Evaluating...' : 'Evaluate' }}
+          </button>
+          <button mat-button type="button" (click)="clearForm()">Clear</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </form>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    <mat-icon>error</mat-icon>
+    {{ error }}
+  </div>
+
+  <!-- Results -->
+  <mat-card *ngIf="result" class="results-card">
+    <mat-card-header>
+      <mat-card-title>Evaluation Results</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <!-- Risk Score -->
+      <div class="risk-score-section">
+        <div class="risk-score" [ngClass]="getRiskLevelClass()">
+          <div class="score-value">{{ result.risk_score }}</div>
+          <div class="score-label">Risk Score</div>
+          <div class="risk-level">{{ result.risk_level }}</div>
+        </div>
+        
+        <div class="metrics">
+          <div class="metric">
+            <span class="metric-label">Execution Time:</span>
+            <span class="metric-value">{{ result.execution_time_ms }}ms</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Rules Evaluated:</span>
+            <span class="metric-value">{{ result.evaluated_rules }}</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Rules Triggered:</span>
+            <span class="metric-value">{{ result.triggered.length }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Triggered Rules -->
+      <div *ngIf="result.triggered.length > 0" class="triggered-rules">
+        <h3>Triggered Rules</h3>
+        <div class="rules-list">
+          <div *ngFor="let rule of result.triggered" class="rule-item triggered">
+            <div class="rule-header">
+              <span class="rule-name">{{ rule.name }}</span>
+              <span class="rule-score">+{{ rule.risk_score }}</span>
+            </div>
+            <div *ngIf="rule.description" class="rule-description">
+              {{ rule.description }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="result.triggered.length === 0" class="no-triggered-rules">
+        <mat-icon>check_circle</mat-icon>
+        <span>No fraud rules were triggered</span>
+      </div>
+
+      <!-- Raw Response -->
+      <mat-expansion-panel class="raw-response-panel">
+        <mat-expansion-panel-header>
+          <mat-panel-title>Raw Response</mat-panel-title>
+        </mat-expansion-panel-header>
+        <pre class="json-display">{{ formatJson(result) }}</pre>
+      </mat-expansion-panel>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Available Signals -->
+  <mat-card *ngIf="signals.length > 0" class="signals-card">
+    <mat-card-header>
+      <mat-card-title>Available Fraud Signals</mat-card-title>
+      <mat-card-subtitle>These signals can be used in your event data</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="signals-grid">
+        <mat-chip-set>
+          <mat-chip *ngFor="let signal of signals">
+            {{ signal.name }}
+          </mat-chip>
+        </mat-chip-set>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

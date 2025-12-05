@@ -1,0 +1,210 @@
+# API Testing Guide - All Endpoints
+
+## 1. Health Check
+```bash
+curl http://localhost:8080/health
+```
+
+## 2. List All Rules
+```bash
+curl http://localhost:8080/rules
+```
+
+## 3. List Enabled Rules Only
+```bash
+curl http://localhost:8080/rules?enabled=true
+```
+
+## 4. Get Rule by ID
+```bash
+curl http://localhost:8080/rules/1
+```
+
+## 5. Create New Rule - Suspicious Night Transaction
+```bash
+curl -X POST http://localhost:8080/rules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Suspicious Night Transaction",
+    "mask": 18,
+    "severity": "medium",
+    "score": 40,
+    "description": "High amount transaction during odd hours (2-5 AM)",
+    "enabled": true
+  }'
+```
+
+## 6. Create Rule - Foreign VPN Access
+```bash
+curl -X POST http://localhost:8080/rules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Foreign VPN Access",
+    "mask": 68,
+    "severity": "high",
+    "score": 80,
+    "description": "Foreign IP with VPN detected",
+    "enabled": true
+  }'
+```
+
+## 7. Create Rule - Multiple Failed Attempts
+```bash
+curl -X POST http://localhost:8080/rules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Multiple Failed Attempts",
+    "mask": 8,
+    "severity": "medium",
+    "score": 35,
+    "description": "More than 3 failed login attempts",
+    "enabled": true
+  }'
+```
+
+## 8. Update Rule (Change rule ID 5 to critical)
+```bash
+curl -X PUT http://localhost:8080/rules/5 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Suspicious Night Transaction",
+    "mask": 18,
+    "severity": "critical",
+    "score": 100,
+    "description": "UPDATED: High amount transaction during odd hours",
+    "enabled": true
+  }'
+```
+
+## 9. Compile Bit Names to Mask
+```bash
+curl -X POST http://localhost:8080/compile-bits \
+  -H "Content-Type: application/json" \
+  -d '{
+    "bit_names": ["NEW_DEVICE", "HIGH_AMOUNT", "FOREIGN_IP"]
+  }'
+```
+
+## 10. Evaluate Event - Clean Transaction
+```bash
+curl -X POST http://localhost:8080/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "trace_id": "txn-clean-001",
+    "event": {
+      "amount": 50,
+      "device_type": "known",
+      "country": "US",
+      "email": "john@example.com"
+    }
+  }'
+```
+
+## 11. Evaluate Event - High Amount New Device
+```bash
+curl -X POST http://localhost:8080/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "trace_id": "txn-fraud-001",
+    "event": {
+      "amount": 1500,
+      "device_type": "new",
+      "country": "US",
+      "email": "test@example.com"
+    }
+  }'
+```
+
+## 12. Evaluate Event - Multiple Fraud Signals
+```bash
+curl -X POST http://localhost:8080/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "trace_id": "txn-fraud-002",
+    "event": {
+      "amount": 2500,
+      "device_type": "new",
+      "country": "RU",
+      "failed_attempts": 5,
+      "email": "fraud@example.com",
+      "timestamp": "2024-01-15T03:30:00Z",
+      "vpn_detected": true,
+      "card_count": 3
+    }
+  }'
+```
+
+## 13. Invalidate Cache
+```bash
+curl -X POST http://localhost:8080/cache/invalidate
+```
+
+## 14. Add Email to Blacklist
+```bash
+curl -X POST http://localhost:8080/blacklist/add \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "badactor@example.com"
+  }'
+```
+
+## 15. Remove Email from Blacklist
+```bash
+curl -X POST http://localhost:8080/blacklist/remove \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "badactor@example.com"
+  }'
+```
+
+## 16. Check Circuit Breaker Status
+```bash
+curl http://localhost:8080/circuit-breakers
+```
+
+## 17. List All Fraud Signals
+```bash
+curl http://localhost:8080/signals
+```
+
+## 18. Prometheus Metrics
+```bash
+curl http://localhost:8080/metrics
+```
+
+## Mask Reference
+- NEW_DEVICE = 1
+- HIGH_AMOUNT = 2
+- FOREIGN_IP = 4
+- RETRY_COUNT = 8
+- ODD_HOUR = 16
+- BLACKLISTED = 32
+- VPN_IP = 64
+- MULTIPLE_CARDS = 128
+
+## Quick Test Sequence
+```bash
+# 1. Check health
+curl http://localhost:8080/health
+
+# 2. List existing rules
+curl http://localhost:8080/rules
+
+# 3. Create a new rule
+curl -X POST http://localhost:8080/rules \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test Rule","mask":3,"severity":"high","score":75,"description":"Test","enabled":true}'
+
+# 4. Evaluate a clean event
+curl -X POST http://localhost:8080/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{"trace_id":"test-1","event":{"amount":50,"device_type":"known","country":"US"}}'
+
+# 5. Evaluate a fraud event
+curl -X POST http://localhost:8080/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{"trace_id":"test-2","event":{"amount":1500,"device_type":"new","country":"RU"}}'
+
+# 6. Check metrics
+curl http://localhost:8080/metrics | grep evaluations
+```

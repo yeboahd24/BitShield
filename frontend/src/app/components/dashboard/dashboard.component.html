@@ -1,0 +1,114 @@
+<div class="dashboard">
+  <h1>Fraud Engine Dashboard</h1>
+  
+  <div class="dashboard-actions">
+    <button mat-raised-button color="primary" (click)="refresh()" [disabled]="loading">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <mat-spinner></mat-spinner>
+    <p>Loading dashboard data...</p>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <mat-icon>error</mat-icon>
+    {{ error }}
+  </div>
+
+  <div *ngIf="!loading && !error" class="dashboard-content">
+    <!-- System Health -->
+    <mat-card class="health-card">
+      <mat-card-header>
+        <mat-card-title>System Health</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="health-status" [ngClass]="getHealthStatusClass()">
+          <mat-icon>{{ health?.status === 'healthy' ? 'check_circle' : health?.status === 'degraded' ? 'warning' : 'error' }}</mat-icon>
+          <span>{{ health?.status || 'Unknown' }}</span>
+        </div>
+        
+        <div class="services-status">
+          <div class="service-item">
+            <span>Database:</span>
+            <span class="service-status" [ngClass]="getServiceStatusClass(health?.database || '')">
+              {{ health?.database || 'Unknown' }}
+            </span>
+          </div>
+          <div class="service-item" *ngIf="health?.redis">
+            <span>Redis:</span>
+            <span class="service-status" [ngClass]="getServiceStatusClass(health?.redis || '')">
+              {{ health?.redis || 'Unknown' }}
+            </span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Circuit Breakers -->
+    <mat-card class="circuit-breakers-card" *ngIf="circuitBreakerStatus">
+      <mat-card-header>
+        <mat-card-title>Circuit Breakers</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="!circuitBreakerStatus || Object.keys(circuitBreakerStatus).length === 0" class="no-data">
+          No circuit breakers configured
+        </div>
+        <div *ngFor="let cb of circuitBreakerStatus | keyvalue" class="circuit-breaker-item">
+          <span>{{ cb.key }}:</span>
+          <span class="cb-status" [ngClass]="'cb-' + cb.value.state.toLowerCase()">
+            {{ cb.value.state }}
+          </span>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Quick Actions -->
+    <mat-card class="quick-actions-card">
+      <mat-card-header>
+        <mat-card-title>Quick Actions</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="actions-grid">
+          <button mat-stroked-button routerLink="/evaluate">
+            <mat-icon>assessment</mat-icon>
+            Test Fraud Evaluation
+          </button>
+          <button mat-stroked-button routerLink="/rules">
+            <mat-icon>rule</mat-icon>
+            Manage Rules
+          </button>
+          <button mat-stroked-button (click)="invalidateCache()">
+            <mat-icon>cached</mat-icon>
+            Clear Cache
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- System Info -->
+    <mat-card class="system-info-card">
+      <mat-card-header>
+        <mat-card-title>System Information</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Environment:</span>
+            <span class="value">Development</span>
+          </div>
+          <div class="info-item">
+            <span class="label">API Endpoint:</span>
+            <span class="value">{{ getApiUrl() }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Last Updated:</span>
+            <span class="value">{{ getCurrentTime() }}</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>
