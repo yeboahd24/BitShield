@@ -2,6 +2,9 @@
 /node_modules
 npm-debug.log*
 
+# Angular cache
+/.angular/cache
+
 # Production build
 /dist
 /tmp
