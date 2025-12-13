@@ -15,8 +15,6 @@ func NewSignalsHandler() *SignalsHandler {
 
 func (h *SignalsHandler) List(w http.ResponseWriter, r *http.Request) {
 	signals := bitmask.GetSignals()
-	util.WriteJSON(w, http.StatusOK, map[string]interface{}{
-		"signals": signals,
-		"count":   len(signals),
-	})
+	// Return just the array of signals to match frontend expectations
+	util.WriteJSON(w, http.StatusOK, signals)
 }

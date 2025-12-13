@@ -43,16 +43,32 @@
           </mat-form-field>
           
           <mat-form-field class="form-field">
-            <mat-label>Risk Score (0-100)</mat-label>
-            <input matInput type="number" formControlName="risk_score" min="0" max="100">
-            <mat-error *ngIf="ruleForm.get('risk_score')?.hasError('required')">
-              Risk score is required
+            <mat-label>Bitmask</mat-label>
+            <input matInput type="number" formControlName="mask" min="0">
+            <mat-hint>Numeric bitmask value (e.g., 3 for NEW_DEVICE + HIGH_AMOUNT)</mat-hint>
+            <mat-error *ngIf="ruleForm.get('mask')?.hasError('required')">
+              Bitmask is required
             </mat-error>
-            <mat-error *ngIf="ruleForm.get('risk_score')?.hasError('min')">
-              Risk score must be at least 0
-            </mat-error>
-            <mat-error *ngIf="ruleForm.get('risk_score')?.hasError('max')">
-              Risk score must be at most 100
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field class="form-field">
+            <mat-label>Severity</mat-label>
+            <mat-select formControlName="severity">
+              <mat-option value="low">Low</mat-option>
+              <mat-option value="medium">Medium</mat-option>
+              <mat-option value="high">High</mat-option>
+              <mat-option value="critical">Critical</mat-option>
+            </mat-select>
+          </mat-form-field>
+          
+          <mat-form-field class="form-field">
+            <mat-label>Score</mat-label>
+            <input matInput type="number" formControlName="score" min="0">
+            <mat-hint>Risk score (higher = more risky)</mat-hint>
+            <mat-error *ngIf="ruleForm.get('score')?.hasError('required')">
+              Score is required
             </mat-error>
           </mat-form-field>
         </div>
@@ -68,29 +84,18 @@
           </mat-form-field>
         </div>
 
-        <div class="form-row">
-          <mat-form-field class="form-field-full">
-            <mat-label>Conditions</mat-label>
-            <textarea matInput formControlName="conditions" rows="4" 
-              placeholder="amount > 1000 && country != 'US'"></textarea>
-            <mat-hint>Use boolean expressions to define when this rule should trigger</mat-hint>
-            <mat-error *ngIf="ruleForm.get('conditions')?.hasError('required')">
-              Conditions are required
-            </mat-error>
-          </mat-form-field>
-        </div>
-
-        <!-- Sample Conditions -->
-        <div class="sample-conditions">
-          <h4>Sample Conditions:</h4>
+        <!-- Sample Bitmasks -->
+        <div class="sample-masks">
+          <h4>Common Bitmask Values:</h4>
           <div class="samples">
             <button 
-              *ngFor="let sample of sampleConditions" 
+              *ngFor="let sample of sampleMasks" 
               mat-stroked-button 
               type="button"
-              (click)="insertSampleCondition(sample)"
-              class="sample-btn">
-              {{ sample }}
+              (click)="insertSampleMask(sample.value)"
+              class="sample-btn"
+              [matTooltip]="sample.description">
+              {{ sample.name }} ({{ sample.value }})
             </button>
           </div>
         </div>
@@ -126,20 +131,30 @@
             </td>
           </ng-container>
 
-          <!-- Description Column -->
-          <ng-container matColumnDef="description">
-            <th mat-header-cell *matHeaderCellDef>Description</th>
+          <!-- Mask Column -->
+          <ng-container matColumnDef="mask">
+            <th mat-header-cell *matHeaderCellDef>Mask</th>
             <td mat-cell *matCellDef="let rule">
-              <div class="rule-description">{{ rule.description }}</div>
+              <code>{{ rule.mask }}</code>
             </td>
           </ng-container>
 
-          <!-- Risk Score Column -->
-          <ng-container matColumnDef="risk_score">
-            <th mat-header-cell *matHeaderCellDef>Risk Score</th>
+          <!-- Severity Column -->
+          <ng-container matColumnDef="severity">
+            <th mat-header-cell *matHeaderCellDef>Severity</th>
             <td mat-cell *matCellDef="let rule">
-              <span class="risk-score-badge" [ngClass]="getRiskScoreClass(rule.risk_score)">
-                {{ rule.risk_score }}
+              <span class="severity-badge severity-{{ rule.severity }}">
+                {{ rule.severity }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Score Column -->
+          <ng-container matColumnDef="score">
+            <th mat-header-cell *matHeaderCellDef>Score</th>
+            <td mat-cell *matCellDef="let rule">
+              <span class="risk-score-badge" [ngClass]="getRiskScoreClass(rule.score || 0)">
+                {{ rule.score || 0 }}
               </span>
             </td>
           </ng-container>

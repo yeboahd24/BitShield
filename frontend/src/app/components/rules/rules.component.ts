@@ -19,7 +19,7 @@ export class RulesComponent implements OnInit {
   showForm = false;
 
   // Table configuration
-  displayedColumns: string[] = ['name', 'description', 'risk_score', 'enabled', 'created_at', 'actions'];
+  displayedColumns: string[] = ['name', 'mask', 'severity', 'score', 'enabled', 'created_at', 'actions'];
   
   // Pagination
   pageSize = 10;
@@ -33,9 +33,10 @@ export class RulesComponent implements OnInit {
   ) {
     this.ruleForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(100)]],
-      description: ['', [Validators.required, Validators.maxLength(500)]],
-      conditions: ['', Validators.required],
-      risk_score: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
+      description: ['', Validators.maxLength(500)],
+      mask: [0, [Validators.required, Validators.min(0)]],
+      severity: ['medium', Validators.required],
+      score: [30, [Validators.required, Validators.min(0)]],
       enabled: [true]
     });
   }
@@ -47,14 +48,18 @@ export class RulesComponent implements OnInit {
   loadRules() {
     this.loading = true;
     this.error = null;
+    console.log('Loading rules...');
 
     this.apiService.listRules(undefined, this.pageSize, this.pageIndex * this.pageSize).subscribe({
       next: (response) => {
-        this.rules = response.rules || [];
-        this.totalRules = response.total || 0;
+        console.log('Rules API response:', response);
+        this.rules = Array.isArray(response) ? response : [];
+        this.totalRules = this.rules.length;
+        console.log('Processed rules:', this.rules);
         this.loading = false;
       },
       error: (error) => {
+        console.error('Rules API error:', error);
         this.error = error.message;
         this.loading = false;
       }
@@ -72,20 +77,26 @@ export class RulesComponent implements OnInit {
     this.showForm = true;
     this.ruleForm.reset({
       enabled: true,
-      risk_score: 10
+      severity: 'medium',
+      score: 30,
+      mask: 0
     });
   }
 
   editRule(rule: Rule) {
+    console.log('Editing rule:', rule);
     this.editingRule = rule;
     this.showForm = true;
+    console.log('showForm set to:', this.showForm);
     this.ruleForm.patchValue({
       name: rule.name,
-      description: rule.description,
-      conditions: rule.conditions,
-      risk_score: rule.risk_score,
+      description: rule.description || '',
+      mask: rule.mask || 0,
+      severity: rule.severity || 'medium',
+      score: rule.score || 30,
       enabled: rule.enabled
     });
+    console.log('Form patched with values:', this.ruleForm.value);
   }
 
   cancelEdit() {
@@ -130,6 +141,11 @@ export class RulesComponent implements OnInit {
 
   toggleRuleStatus(rule: Rule) {
     const updateRequest: UpdateRuleRequest = {
+      name: rule.name,
+      mask: rule.mask,
+      severity: rule.severity,
+      score: rule.score,
+      description: rule.description,
       enabled: !rule.enabled
     };
 
@@ -158,18 +174,21 @@ export class RulesComponent implements OnInit {
     return 'risk-high';
   }
 
-  // Sample rule conditions for help
-  sampleConditions = [
-    'amount > 1000',
-    'country != "US" && amount > 500',
-    'user_blacklisted == true',
-    'transaction_count_24h > 10',
-    'amount > 1000 || (country in ["RU", "CN"] && amount > 100)'
+  // Sample bitmask values for help
+  sampleMasks = [
+    { name: 'NEW_DEVICE', value: 1, description: 'New device detected' },
+    { name: 'HIGH_AMOUNT', value: 2, description: 'Amount > $1000' },
+    { name: 'FOREIGN_IP', value: 4, description: 'Foreign IP address' },
+    { name: 'RETRY_COUNT', value: 8, description: 'Failed attempts > 3' },
+    { name: 'ODD_HOUR', value: 16, description: 'Transaction 2-5 AM' },
+    { name: 'BLACKLISTED', value: 32, description: 'Email on blacklist' },
+    { name: 'VPN_IP', value: 64, description: 'VPN detected' },
+    { name: 'MULTIPLE_CARDS', value: 128, description: 'Multiple cards used' }
   ];
 
-  insertSampleCondition(condition: string) {
+  insertSampleMask(value: number) {
     this.ruleForm.patchValue({
-      conditions: condition
+      mask: value
     });
   }
 }

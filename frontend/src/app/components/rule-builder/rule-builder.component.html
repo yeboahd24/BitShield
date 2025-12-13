@@ -1,0 +1,401 @@
+<div class="rule-builder-container">
+  <div class="rule-builder-header">
+    <h2>Visual Rule Builder</h2>
+    <p>Drag and drop fraud signals to create custom detection rules</p>
+    
+    <div class="action-bar">
+      <button 
+        class="action-btn template-btn"
+        (click)="toggleTemplates()"
+      >
+        📋 Templates
+      </button>
+      <button 
+        class="action-btn bitmask-btn"
+        (click)="toggleBitmaskEditor()"
+      >
+        🔢 Edit Bitmask
+      </button>
+      <button 
+        class="action-btn assess-btn"
+        (click)="assessRisk()"
+        [disabled]="currentRule.mask === 0"
+      >
+        🎯 Assess Risk
+      </button>
+    </div>
+  </div>
+
+  <!-- Rule Templates Panel -->
+  <div class="templates-panel" *ngIf="showTemplates">
+    <div class="templates-header">
+      <h3>Rule Templates</h3>
+      <button class="close-btn" (click)="toggleTemplates()">✕</button>
+    </div>
+    
+    <div class="templates-content">
+      <div *ngFor="let category of getTemplateCategories()" class="template-category">
+        <h4>{{ category }}</h4>
+        <div class="template-list">
+          <div 
+            *ngFor="let template of getTemplatesByCategory(category)"
+            class="template-card"
+            (click)="applyTemplate(template)"
+          >
+            <div class="template-header">
+              <span class="template-name">{{ template.name }}</span>
+              <span class="template-effectiveness">⭐ {{ template.effectiveness_rating }}/10</span>
+            </div>
+            <p class="template-description">{{ template.description }}</p>
+            <div class="template-stats">
+              <span class="template-severity">{{ template.severity }}</span>
+              <span class="template-usage">Used {{ template.use_count }}x</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bitmask Editor Panel -->
+  <div class="bitmask-editor-panel" *ngIf="showBitmaskEditor">
+    <div class="editor-header">
+      <h3>Manual Bitmask Editor</h3>
+      <button class="close-btn" (click)="toggleBitmaskEditor()">✕</button>
+    </div>
+    
+    <div class="editor-content">
+      <div class="manual-input">
+        <label>Decimal Value:</label>
+        <input 
+          type="number" 
+          [(ngModel)]="manualBitmask" 
+          (ngModelChange)="onManualBitmaskChange()"
+          min="0" 
+          max="65535"
+          class="bitmask-input"
+        />
+      </div>
+      
+      <div class="binary-editor">
+        <h4>Click bits to toggle:</h4>
+        <div class="bit-editor-row">
+          <div 
+            *ngFor="let bit of getBitArray()"
+            class="bit-editor-cell"
+            [class.active]="isBitSet(bit)"
+            (click)="toggleBit(bit)"
+          >
+            <div class="bit-position">{{ bit }}</div>
+            <div class="bit-toggle">{{ isBitSet(bit) ? '1' : '0' }}</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="validation-results" *ngIf="bitmaskValidation">
+        <h4>Validation Results:</h4>
+        <div class="validation-item">
+          <strong>Status:</strong> {{ bitmaskValidation.is_valid ? 'Valid' : 'Invalid' }}
+        </div>
+        <div class="validation-item" *ngIf="bitmaskValidation.active_signals.length">
+          <strong>Active Signals:</strong> {{ bitmaskValidation.active_signals.join(', ') }}
+        </div>
+      </div>
+      
+      <div class="editor-actions">
+        <button 
+          class="apply-bitmask-btn"
+          (click)="applyManualBitmask()"
+        >
+          Apply Bitmask
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rule-builder-grid">
+    
+    <!-- Left Panel - Available Signals -->
+    <div class="signals-panel">
+      <div class="panel-header">
+        <h3>Available Fraud Signals</h3>
+        <small>Drag signals to build your rule</small>
+      </div>
+      
+      <div class="signals-list">
+        <div 
+          *ngFor="let signal of availableSignals" 
+          class="signal-card"
+          [class.disabled]="!signal.enabled"
+          draggable="true"
+          (dragstart)="onSignalDragStart($event, signal)"
+        >
+          <div class="signal-header">
+            <span class="signal-name">{{ signal.name }}</span>
+            <span class="signal-bit">Bit {{ signal.bit_position }}</span>
+          </div>
+          <p class="signal-description">{{ signal.description }}</p>
+          <div class="signal-visual">
+            <div class="bit-indicator" [style.left.%]="(signal.bit_position / 16) * 100"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Panel - Rule Builder -->
+    <div class="rule-canvas">
+      <div class="rule-header">
+        <input 
+          type="text" 
+          [(ngModel)]="currentRule.name" 
+          placeholder="Enter rule name..."
+          class="rule-name-input"
+        />
+        <textarea 
+          [(ngModel)]="currentRule.description" 
+          placeholder="Describe what this rule detects..."
+          class="rule-description-input"
+          rows="2"
+        ></textarea>
+      </div>
+
+      <!-- Rule Visual Builder -->
+      <div class="rule-visual-builder">
+        <div class="rule-group-container">
+          <div class="group-header">
+            <span class="group-operator-label">Match</span>
+            <button 
+              class="operator-toggle"
+              [class.or-operator]="currentRule.rootGroup.operator === 'OR'"
+              [class.and-operator]="currentRule.rootGroup.operator === 'AND'"
+              (click)="toggleGroupOperator(currentRule.rootGroup)"
+            >
+              {{ currentRule.rootGroup.operator === 'OR' ? 'ANY' : 'ALL' }}
+            </button>
+            <span class="group-operator-label">of these conditions:</span>
+          </div>
+
+          <!-- Drop Zone -->
+          <div 
+            class="drop-zone"
+            [class.drag-over]="isDragOver"
+            [class.has-content]="hasConditions(currentRule.rootGroup)"
+            (dragover)="onDropZoneDragOver($event)"
+            (dragleave)="onDropZoneDragLeave()"
+            (drop)="onDropSignal($event, currentRule.rootGroup)"
+          >
+            
+            <!-- Empty State -->
+            <div *ngIf="!hasConditions(currentRule.rootGroup)" class="empty-state">
+              <div class="drop-icon">⬇</div>
+              <p>Drag fraud signals here to build your rule</p>
+              <small>Start by dragging a signal from the left panel</small>
+            </div>
+
+            <!-- Conditions List -->
+            <div *ngIf="currentRule.rootGroup.conditions.length > 0" class="conditions-list">
+              <div 
+                *ngFor="let condition of currentRule.rootGroup.conditions; let i = index" 
+                class="condition-card"
+                [class.disabled]="!condition.enabled"
+              >
+                <div class="condition-header">
+                  <span class="condition-connector" *ngIf="i > 0">
+                    {{ currentRule.rootGroup.operator }}
+                  </span>
+                  <span class="condition-name">{{ condition.signalName }}</span>
+                  <div class="condition-actions">
+                    <button 
+                      class="toggle-condition-btn"
+                      (click)="toggleCondition(condition)"
+                    >
+                      {{ condition.enabled ? '👁' : '🙈' }}
+                    </button>
+                    <button 
+                      class="remove-condition-btn"
+                      (click)="removeCondition(currentRule.rootGroup, condition.id)"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+                <p class="condition-description">{{ condition.description }}</p>
+                <div class="condition-bit">Bit Position: {{ condition.bitPosition }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rule Preview -->
+      <div class="rule-preview" *ngIf="currentRule.mask">
+        <h4>Rule Preview</h4>
+        <div class="mask-visualization">
+          <div class="mask-info">
+            <span class="mask-label">Bitmask:</span>
+            <span class="mask-value">{{ currentRule.mask }}</span>
+          </div>
+          <div class="binary-representation">
+            <span class="binary-label">Binary:</span>
+            <span class="binary-value">{{ getBinaryRepresentation() }}</span>
+          </div>
+          <div class="active-bits">
+            <span class="bits-label">Active Signals:</span>
+            <span class="bits-value">{{ getBitPositions() }}</span>
+          </div>
+        </div>
+        
+        <!-- Visual Bit Display -->
+        <div class="bit-visualization">
+          <div class="bit-row">
+            <div 
+              *ngFor="let bit of getBitArray()"
+              class="bit-cell"
+              [class.active]="isBitActive(bit)"
+              [class.preview]="isBitPreview(bit)"
+            >
+              <div class="bit-number">{{ bit }}</div>
+              <div class="bit-indicator"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel - Rule Configuration -->
+    <div class="config-panel">
+      <div class="panel-header">
+        <h3>Rule Settings</h3>
+      </div>
+
+      <!-- Severity Configuration -->
+      <div class="config-section">
+        <label class="config-label">Risk Level</label>
+        <div class="severity-options">
+          <div 
+            *ngFor="let option of severityOptions"
+            class="severity-option"
+            [class.selected]="currentRule.severity === option.value"
+            (click)="setSeverity(option.value)"
+          >
+            <div class="severity-indicator" [style.background-color]="option.color"></div>
+            <div class="severity-info">
+              <span class="severity-label">{{ option.label }}</span>
+              <small class="severity-range">Score {{ option.scoreRange }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score Configuration -->
+      <div class="config-section">
+        <label class="config-label" for="score">Risk Score (1-100)</label>
+        <div class="score-input-container">
+          <input 
+            type="range" 
+            id="score"
+            min="1" 
+            max="100" 
+            [(ngModel)]="currentRule.score"
+            class="score-slider"
+          />
+          <div class="score-display" [style.color]="getSeverityColor(currentRule.severity)">
+            {{ currentRule.score }}
+          </div>
+        </div>
+        <small class="score-help">Higher scores indicate greater fraud risk</small>
+      </div>
+
+      <!-- Rule Status -->
+      <div class="config-section">
+        <label class="config-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="currentRule.enabled"
+            class="rule-enabled-checkbox"
+          />
+          Enable rule immediately
+        </label>
+        <small class="rule-status-help">Disabled rules are saved but not used in fraud detection</small>
+      </div>
+
+      <!-- Risk Assessment -->
+      <div class="config-section" *ngIf="riskAssessment">
+        <h4>AI Risk Assessment</h4>
+        <div class="risk-assessment">
+          <div class="risk-level" [style.background-color]="getSeverityColor(riskAssessment.risk_level)">
+            {{ riskAssessment.risk_level | titlecase }} Risk
+          </div>
+          <div class="risk-confidence">
+            Confidence: {{ (riskAssessment.confidence * 100) | number:'1.0-0' }}%
+          </div>
+          <div class="risk-metrics">
+            <div class="metric">
+              <span>False Positives:</span>
+              <span>~{{ riskAssessment.estimated_false_positives }}%</span>
+            </div>
+            <div class="metric">
+              <span>Coverage:</span>
+              <span>~{{ riskAssessment.estimated_coverage }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="config-actions">
+        <!-- Save Status Messages -->
+        <div class="save-messages">
+          <div class="save-success" *ngIf="saveSuccess">
+            ✅ Rule saved successfully!
+          </div>
+          <div class="save-error" *ngIf="saveError">
+            ❌ {{ saveError }}
+          </div>
+        </div>
+        
+        <button 
+          class="save-rule-btn"
+          [disabled]="!isRuleValid() || isSaving"
+          (click)="saveRule()"
+        >
+          <span *ngIf="isSaving">Saving...</span>
+          <span *ngIf="!isSaving">Save Rule</span>
+        </button>
+        
+        <button 
+          class="reset-rule-btn"
+          (click)="resetRule()"
+          [disabled]="isSaving"
+        >
+          Reset
+        </button>
+        
+        <button 
+          class="assess-risk-btn"
+          (click)="assessRisk()"
+          [disabled]="currentRule.mask === 0 || isSaving"
+        >
+          Assess Risk
+        </button>
+      </div>
+
+      <!-- Rule Statistics -->
+      <div class="rule-stats" *ngIf="currentRule.mask">
+        <h4>Rule Information</h4>
+        <div class="stat-item">
+          <span class="stat-label">Conditions:</span>
+          <span class="stat-value">{{ currentRule.rootGroup.conditions.length }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Logic:</span>
+          <span class="stat-value">{{ currentRule.rootGroup.operator }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Complexity:</span>
+          <span class="stat-value">{{ getComplexity() }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

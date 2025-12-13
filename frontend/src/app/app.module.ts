@@ -21,6 +21,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSelectModule } from '@angular/material/select';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -28,6 +29,7 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { EvaluateComponent } from './components/evaluate/evaluate.component';
 import { RulesComponent } from './components/rules/rules.component';
 import { HealthComponent } from './components/health/health.component';
+import { RuleBuilderComponent } from './components/rule-builder/rule-builder.component';
 
 @NgModule({
   declarations: [
@@ -35,7 +37,8 @@ import { HealthComponent } from './components/health/health.component';
     DashboardComponent,
     EvaluateComponent,
     RulesComponent,
-    HealthComponent
+    HealthComponent,
+    RuleBuilderComponent
   ],
   imports: [
     BrowserModule,
@@ -61,7 +64,8 @@ import { HealthComponent } from './components/health/health.component';
     MatBadgeModule,
     MatExpansionModule,
     MatTooltipModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    MatSelectModule
   ],
   providers: [],
   bootstrap: [AppComponent]

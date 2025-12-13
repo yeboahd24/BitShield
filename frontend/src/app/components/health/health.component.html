@@ -109,18 +109,12 @@
               <mat-icon class="cb-icon">electrical_services</mat-icon>
               <span class="cb-name">{{ cb.key }}</span>
             </div>
-            <div class="cb-status" [ngClass]="getCircuitBreakerClass(cb.value.state)">
-              <mat-icon>
-                {{ cb.value.state === 'closed' ? 'check_circle' : 
-                   cb.value.state === 'open' ? 'cancel' : 'warning' }}
-              </mat-icon>
-              <span>{{ cb.value.state }}</span>
+            <div class="cb-status" [ngClass]="getCircuitBreakerClass(getCircuitBreakerState(cb.value))">
+              <mat-icon>{{ getCircuitBreakerIcon(cb.value) }}</mat-icon>
+              <span>{{ getCircuitBreakerState(cb.value) }}</span>
             </div>
-            <div class="cb-details" *ngIf="cb.value.failures || cb.value.successes">
-              <small>
-                Failures: {{ cb.value.failures || 0 }} | 
-                Successes: {{ cb.value.successes || 0 }}
-              </small>
+            <div class="cb-details" *ngIf="hasCircuitBreakerDetails(cb.value)">
+              <small>{{ getCircuitBreakerDetails(cb.value) }}</small>
             </div>
           </div>
         </div>

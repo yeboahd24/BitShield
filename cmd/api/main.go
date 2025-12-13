@@ -117,6 +117,7 @@ func main() {
 	blacklistHandler := handlers.NewBlacklistHandler(blacklistService)
 	circuitBreakerHandler := handlers.NewCircuitBreakerHandler()
 	signalsHandler := handlers.NewSignalsHandler()
+	ruleTemplatesHandler := handlers.NewRuleTemplatesHandler()
 
 	// Create router
 	router := httpPkg.NewRouter(httpPkg.RouterConfig{
@@ -127,6 +128,7 @@ func main() {
 		BlacklistHandler:      blacklistHandler,
 		CircuitBreakerHandler: circuitBreakerHandler,
 		SignalsHandler:        signalsHandler,
+		RuleTemplatesHandler:  ruleTemplatesHandler,
 		JWTSecret:             cfg.JWTSecret,
 	})
 

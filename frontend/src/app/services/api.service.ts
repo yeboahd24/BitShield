@@ -10,50 +10,53 @@ export interface EvaluateRequest {
 }
 
 export interface EvaluateResponse {
+  event_mask: number;
+  triggered: TriggeredRule[];
   risk_score: number;
   risk_level: string;
-  triggered: TriggeredRule[];
-  evaluated_rules: number;
-  execution_time_ms: number;
 }
 
 export interface TriggeredRule {
   id: number;
   name: string;
-  risk_score: number;
+  severity?: string;
+  risk_score?: number;
   description?: string;
 }
 
 export interface Rule {
   id: number;
   name: string;
-  description: string;
-  conditions: string;
-  risk_score: number;
+  mask: number;
+  severity: string;
+  score: number;
+  description?: string;
   enabled: boolean;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 export interface CreateRuleRequest {
   name: string;
-  description: string;
-  conditions: string;
-  risk_score: number;
+  mask: number;
+  severity: string;
+  score: number;
+  description?: string;
   enabled: boolean;
 }
 
 export interface UpdateRuleRequest {
   name?: string;
+  mask?: number;
+  severity?: string;
+  score?: number;
   description?: string;
-  conditions?: string;
-  risk_score?: number;
   enabled?: boolean;
 }
 
 export interface RulesListResponse {
-  rules: Rule[];
-  total: number;
+  rules?: Rule[];
+  total?: number;
 }
 
 export interface HealthResponse {
@@ -72,9 +75,50 @@ export interface CompileBitsResponse {
 }
 
 export interface Signal {
+  id: number;
   name: string;
-  bit: number;
+  bit_position: number;
   description: string;
+  enabled: boolean;
+  created_at: string;
+}
+
+export interface RuleTemplate {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  mask: number;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  score: number;
+  conditions: TemplateCondition[];
+  use_count: number;
+  effectiveness_rating: number;
+}
+
+export interface TemplateCondition {
+  signal_name: string;
+  signal_id: number;
+  bit_position: number;
+  description: string;
+}
+
+export interface RiskAssessment {
+  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  confidence: number;
+  suggested_score: number;
+  warnings: string[];
+  recommendations: string[];
+  estimated_false_positives: number;
+  estimated_coverage: number;
+}
+
+export interface BitmaskValidation {
+  is_valid: boolean;
+  active_signals: string[];
+  conflicting_signals: string[];
+  performance_impact: 'low' | 'medium' | 'high';
+  recommendations: string[];
 }
 
 @Injectable({
@@ -112,7 +156,7 @@ export class ApiService {
     );
   }
 
-  listRules(enabled?: boolean, limit: number = 100, offset: number = 0): Observable<RulesListResponse> {
+  listRules(enabled?: boolean, limit: number = 100, offset: number = 0): Observable<Rule[]> {
     let params = new HttpParams()
       .set('limit', limit.toString())
       .set('offset', offset.toString());
@@ -121,7 +165,7 @@ export class ApiService {
       params = params.set('enabled', enabled.toString());
     }
 
-    return this.http.get<RulesListResponse>(
+    return this.http.get<Rule[]>(
       `${this.baseUrl}/rules`,
       { headers: this.headers, params }
     ).pipe(
@@ -210,7 +254,7 @@ export class ApiService {
   }
 
   // Signals
-  listSignals(): Observable<Signal[]> {
+  getSignals(): Observable<Signal[]> {
     return this.http.get<Signal[]>(
       `${this.baseUrl}/signals`,
       { headers: this.headers }
@@ -218,6 +262,10 @@ export class ApiService {
       timeout(environment.apiTimeout),
       catchError(this.handleError)
     );
+  }
+
+  listSignals(): Observable<Signal[]> {
+    return this.getSignals();
   }
 
   // Health check
@@ -245,5 +293,40 @@ export class ApiService {
     }
     
     return throwError(() => new Error(errorMessage));
+  }
+
+  // Rule Templates
+  getRuleTemplates(): Observable<RuleTemplate[]> {
+    return this.http.get<RuleTemplate[]>(
+      `${this.baseUrl}/rule-templates`,
+      { headers: this.headers }
+    ).pipe(
+      timeout(environment.apiTimeout),
+      catchError(this.handleError)
+    );
+  }
+
+  // Risk Assessment
+  assessRuleRisk(rule: any): Observable<RiskAssessment> {
+    return this.http.post<RiskAssessment>(
+      `${this.baseUrl}/rules/assess-risk`, 
+      rule,
+      { headers: this.headers }
+    ).pipe(
+      timeout(environment.apiTimeout),
+      catchError(this.handleError)
+    );
+  }
+
+  // Bitmask utilities
+  validateBitmask(mask: number): Observable<BitmaskValidation> {
+    return this.http.post<BitmaskValidation>(
+      `${this.baseUrl}/bitmask/validate`, 
+      { mask },
+      { headers: this.headers }
+    ).pipe(
+      timeout(environment.apiTimeout),
+      catchError(this.handleError)
+    );
   }
 }

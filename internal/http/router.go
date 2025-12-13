@@ -38,6 +38,7 @@ type RouterConfig struct {
 	BlacklistHandler      *handlers.BlacklistHandler
 	CircuitBreakerHandler *handlers.CircuitBreakerHandler
 	SignalsHandler        *handlers.SignalsHandler
+	RuleTemplatesHandler  *handlers.RuleTemplatesHandler
 	JWTSecret             string
 }
 
@@ -45,6 +46,7 @@ func NewRouter(cfg RouterConfig) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Middleware
+	r.Use(middleware.CORS)
 	r.Use(middleware.Logging)
 	r.Use(middleware.RateLimit(100, 200)) // 100 req/sec, burst 200
 	r.Use(middleware.Auth(cfg.JWTSecret))
@@ -82,6 +84,15 @@ func NewRouter(cfg RouterConfig) *chi.Mux {
 
 	// Signals
 	r.Get("/signals", cfg.SignalsHandler.List)
+	
+	// Rule Templates routes  
+	r.Get("/rule-templates", cfg.RuleTemplatesHandler.List)
+	
+	// Enhanced rule features
+	r.Post("/rules/assess-risk", cfg.RuleTemplatesHandler.AssessRisk)
+	
+	// Bitmask utilities
+	r.Post("/bitmask/validate", cfg.RuleTemplatesHandler.ValidateBitmask)
 
 	return r
 }

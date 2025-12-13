@@ -36,13 +36,36 @@ func (r *Repository) GetByID(ctx context.Context, id int32) (db.FraudRule, error
 }
 
 func (r *Repository) List(ctx context.Context, enabled *bool, limit, offset int32) ([]db.FraudRule, error) {
-	enabledVal := false
-	if enabled != nil {
-		enabledVal = *enabled
+	if enabled == nil {
+		// List all rules regardless of enabled status
+		// Use ListEnabledRules and then get disabled ones too
+		allRules := []db.FraudRule{}
+		
+		// Get enabled rules
+		enabledRules, err := r.ListEnabled(ctx)
+		if err == nil {
+			allRules = append(allRules, enabledRules...)
+		}
+		
+		// Get disabled rules by using enabled=false
+		result, err := circuitbreaker.DBCircuitBreaker.Execute(func() (interface{}, error) {
+			return r.queries.ListRules(ctx, db.ListRulesParams{
+				Column1: false,
+				Limit:   limit,
+				Offset:  offset,
+			})
+		})
+		if err == nil {
+			disabledRules := result.([]db.FraudRule)
+			allRules = append(allRules, disabledRules...)
+		}
+		
+		return allRules, nil
 	}
+	
 	result, err := circuitbreaker.DBCircuitBreaker.Execute(func() (interface{}, error) {
 		return r.queries.ListRules(ctx, db.ListRulesParams{
-			Column1: enabledVal,
+			Column1: *enabled,
 			Limit:   limit,
 			Offset:  offset,
 		})

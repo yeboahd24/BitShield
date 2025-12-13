@@ -90,12 +90,12 @@
         
         <div class="metrics">
           <div class="metric">
-            <span class="metric-label">Execution Time:</span>
-            <span class="metric-value">{{ result.execution_time_ms }}ms</span>
+            <span class="metric-label">Event Mask:</span>
+            <span class="metric-value">{{ result.event_mask }}</span>
           </div>
           <div class="metric">
-            <span class="metric-label">Rules Evaluated:</span>
-            <span class="metric-value">{{ result.evaluated_rules }}</span>
+            <span class="metric-label">Risk Score:</span>
+            <span class="metric-value">{{ result.risk_score }}</span>
           </div>
           <div class="metric">
             <span class="metric-label">Rules Triggered:</span>
@@ -111,7 +111,7 @@
           <div *ngFor="let rule of result.triggered" class="rule-item triggered">
             <div class="rule-header">
               <span class="rule-name">{{ rule.name }}</span>
-              <span class="rule-score">+{{ rule.risk_score }}</span>
+              <span class="rule-score">{{ rule.severity || rule.risk_score || 'N/A' }}</span>
             </div>
             <div *ngIf="rule.description" class="rule-description">
               {{ rule.description }}

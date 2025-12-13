@@ -58,8 +58,8 @@
         </div>
         <div *ngFor="let cb of circuitBreakerStatus | keyvalue" class="circuit-breaker-item">
           <span>{{ cb.key }}:</span>
-          <span class="cb-status" [ngClass]="'cb-' + cb.value.state.toLowerCase()">
-            {{ cb.value.state }}
+          <span class="cb-status" [ngClass]="getCircuitBreakerStatusClass(cb.value)">
+            {{ getCircuitBreakerState(cb.value) }}
           </span>
         </div>
       </mat-card-content>

@@ -14,6 +14,7 @@ export class HealthComponent implements OnInit, OnDestroy {
   error: string | null = null;
   autoRefresh = true;
   refreshInterval = 5000; // 5 seconds
+  Object = Object; // Make Object available in template
   
   private refreshSubscription: Subscription | null = null;
 
@@ -124,5 +125,32 @@ export class HealthComponent implements OnInit, OnDestroy {
 
   getLastUpdated(): string {
     return new Date().toLocaleTimeString();
+  }
+
+  getCircuitBreakerState(value: any): string {
+    if (value && typeof value === 'object' && value.state) {
+      return value.state;
+    }
+    return 'unknown';
+  }
+
+  getCircuitBreakerIcon(value: any): string {
+    const state = this.getCircuitBreakerState(value);
+    switch (state) {
+      case 'closed': return 'check_circle';
+      case 'open': return 'cancel';
+      default: return 'warning';
+    }
+  }
+
+  hasCircuitBreakerDetails(value: any): boolean {
+    return value && typeof value === 'object' && (value.failures || value.successes);
+  }
+
+  getCircuitBreakerDetails(value: any): string {
+    if (!this.hasCircuitBreakerDetails(value)) return '';
+    const failures = value.failures || 0;
+    const successes = value.successes || 0;
+    return `Failures: ${failures} | Successes: ${successes}`;
   }
 }

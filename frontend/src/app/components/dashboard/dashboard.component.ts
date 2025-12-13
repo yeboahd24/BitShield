@@ -11,6 +11,7 @@ export class DashboardComponent implements OnInit {
   circuitBreakerStatus: any = null;
   loading = true;
   error: string | null = null;
+  Object = Object; // Make Object available in template
 
   constructor(private apiService: ApiService) {}
 
@@ -85,5 +86,17 @@ export class DashboardComponent implements OnInit {
 
   getCurrentTime(): string {
     return new Date().toLocaleString();
+  }
+
+  getCircuitBreakerStatusClass(value: any): string {
+    const state = this.getCircuitBreakerState(value);
+    return `cb-${state.toLowerCase()}`;
+  }
+
+  getCircuitBreakerState(value: any): string {
+    if (value && typeof value === 'object' && value.state) {
+      return value.state;
+    }
+    return 'unknown';
   }
 }
